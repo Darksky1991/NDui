@@ -39,24 +39,33 @@ end
 
 function S:PostalSkin()
 	if not IsAddOnLoaded("Postal") then return end
-	if not PostalOpenAllButton then return end -- outdate postal
 
-	B.Reskin(PostalSelectOpenButton)
-	B.Reskin(PostalSelectReturnButton)
-	B.Reskin(PostalOpenAllButton)
-	B.Reskin(PostalForwardButton)
-	B.ReskinArrow(Postal_ModuleMenuButton, "down")
-	B.ReskinArrow(Postal_OpenAllMenuButton, "down")
+	for _, name in ipairs({"PostalSelectOpenButton", "PostalSelectReturnButton", "PostalOpenAllButton", "PostalForwardButton"}) do
+		local button = _G[name]
+		if button then
+			B.Reskin(button)
+		end
+	end
+
+	local moduleMenu = Postal_ModuleMenuButton
+	if moduleMenu then
+		B.ReskinArrow(moduleMenu, "down")
+		moduleMenu:ClearAllPoints()
+		moduleMenu:SetPoint("RIGHT", MailFrame.CloseButton, "LEFT", -2, 0)
+	end
+
+	local openAllMenu = Postal_OpenAllMenuButton
+	if openAllMenu and PostalOpenAllButton then
+		B.ReskinArrow(openAllMenu, "down")
+		openAllMenu:SetPoint("LEFT", PostalOpenAllButton, "RIGHT", 2, 0)
+	end
+
 	for i = 1, 7 do
 		local cb = _G["PostalInboxCB"..i]
 		if cb then
 			B.ReskinCheck(cb)
 		end
 	end
-
-	Postal_ModuleMenuButton:ClearAllPoints()
-	Postal_ModuleMenuButton:SetPoint("RIGHT", MailFrame.CloseButton, "LEFT", -2, 0)
-	Postal_OpenAllMenuButton:SetPoint("LEFT", PostalOpenAllButton, "RIGHT", 2, 0)
 
 	if Postal_BlackBookButton then
 		B.ReskinArrow(Postal_BlackBookButton, "down")
@@ -66,10 +75,24 @@ function S:PostalSkin()
 	for i = 1, 16 do
 		local button = _G["Postal_QuickAttachButton"..i]
 		if button then
-			button:GetNormalTexture():SetAlpha(0)
-			button:GetPushedTexture():SetAlpha(0)
-			button:GetHighlightTexture():SetColorTexture(1, 1, 1, .25)
-			B.ReskinIcon(button.icon)
+			local normal = button:GetNormalTexture()
+			local pushed = button:GetPushedTexture()
+			local highlight = button:GetHighlightTexture()
+			local icon = button.icon
+			if icon then
+				if normal then normal:SetAlpha(0) end
+				if pushed then pushed:SetAlpha(0) end
+			else
+				-- New QuickAttach buttons draw the item icon as an unnamed region.
+				for _, region in ipairs({button:GetRegions()}) do
+					if region ~= pushed and region:IsObjectType("Texture") and region:GetDrawLayer() == "ARTWORK" then
+						icon = region
+						break
+					end
+				end
+			end
+			if highlight then highlight:SetColorTexture(1, 1, 1, .25) end
+			if icon then B.ReskinIcon(icon) end
 		end
 	end
 end
